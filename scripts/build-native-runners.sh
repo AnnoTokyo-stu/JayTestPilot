@@ -5,6 +5,9 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 src=infrastructure/compatibility
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
+# The staging directory stays private (0700). Its non-secret image inputs
+# must be readable by the unprivileged runner even when CI uses umask 077.
+umask 022
 cp "$src"/{runner.cjs,package.json,package-lock.json} "$work/"
 if [[ ${1:-} != --jmeter-only ]]; then
     npm ci --ignore-scripts --no-audit --no-fund --prefix "$work"
