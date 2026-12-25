@@ -1,0 +1,15 @@
+pipeline {
+  agent { label 'linux-docker' }
+  options { disableConcurrentBuilds(); timeout(time: 10, unit: 'MINUTES'); skipDefaultCheckout() }
+  stages {
+    stage('PetClinic') {
+      steps { sh 'bash pilots/petclinic/ci.sh' }
+    }
+  }
+  post {
+    always {
+      archiveArtifacts artifacts: 'evidence/**', allowEmptyArchive: true
+      junit 'evidence/junit.xml'
+    }
+  }
+}

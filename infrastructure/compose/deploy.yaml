@@ -1,0 +1,31 @@
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped
+  api:
+    ports: !reset []
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/readyz').read()"]
+  worker:
+    restart: unless-stopped
+  sut-a:
+    ports: !reset []
+  sut-b:
+    ports: !reset []
+  dashboard:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/dashboard.Dockerfile
+    ports: ["127.0.0.1:${JTP_DASHBOARD_PORT:-8080}:8080"]
+    networks: [internal]
+    restart: unless-stopped
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/readyz"]
+      interval: 5s
+      timeout: 4s
+      retries: 12

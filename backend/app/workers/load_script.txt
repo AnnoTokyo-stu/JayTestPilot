@@ -1,0 +1,61 @@
+"""Executed only inside the isolated Locust image. No caller-supplied source code."""
+
+import json
+import os
+import time
+
+config = json.loads(os.environ["JTP_SCENARIO"])
+origin = os.environ["JTP_ORIGIN"]
+locust_mode = config["engine"] == "locust"
+if locust_mode:
+    from locust import HttpUser
+    from locust.env import Environment
+
+    class Visitor(HttpUser):
+        host = origin
+
+    environment = Environment(user_classes=[Visitor])
+
+
+
+def visit(index):
+    from http.client import HTTPConnection
+    from urllib.parse import urlsplit
+
+    user = Visitor(environment) if locust_mode else None
+    steps = config["script"]
+    for slot in range(index, budget, config["vus"]):
+        due = start + slot / config["rate"]
+        time.sleep(max(0, due - time.monotonic()))
+        if time.monotonic() >= start + config["seconds"]:
+            break
+        path = steps[slot % len(steps)]
+        before = time.monotonic()
+        if user:
+            response = user.client.get(path, timeout=1, allow_redirects=False)
+            status = response.status_code
+        else:
+            connection = HTTPConnection(urlsplit(origin).netloc, timeout=1)
+            try:
+                connection.request("GET", path)
+                response = connection.getresponse()
+                response.read()
+                status = response.status
+            except OSError:
+                status = 0
+            finally:
+                connection.close()
+        duration = (time.monotonic() - before) * 1000
+        print("JTP_SAMPLE " + json.dumps([int(time.time() * 1000), duration, status]), flush=True)
+
+
+def run():
+    # Import after Locust initializes its cooperative runtime.
+    from concurrent.futures import ThreadPoolExecutor
+
+    with ThreadPoolExecutor(max_workers=config["vus"]) as pool:
+        list(pool.map(visit, range(config["vus"])))
+
+budget = config["rate"] * config["seconds"]
+start = time.monotonic()
+run()

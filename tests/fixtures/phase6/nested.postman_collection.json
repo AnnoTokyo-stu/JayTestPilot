@@ -1,0 +1,106 @@
+{
+  "info": {
+    "name": "p611",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "sku",
+      "value": "default"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{sku}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "catalog",
+      "item": [
+        {
+          "name": "samples",
+          "item": [
+            {
+              "name": "preview",
+              "request": {
+                "method": "POST",
+                "url": "{{base}}/preview",
+                "auth": {
+                  "type": "basic",
+                  "basic": [
+                    {
+                      "key": "username",
+                      "value": "{{sku}}",
+                      "type": "string"
+                    },
+                    {
+                      "key": "password",
+                      "value": "{{sku}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Sku",
+                    "value": "{{sku}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"sku\":\"{{sku}}\"}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status', () => pm.response.to.have.status(200));",
+                      "pm.collectionVariables.set('found', pm.response.json().sku);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "lookup",
+              "request": {
+                "method": "GET",
+                "url": "{{base}}/items/{{found}}"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status', () => pm.response.to.have.status(200));",
+                      "pm.test('value', () => pm.expect(pm.response.json().sku).to.eql(pm.iterationData.get('sku')));"
+                    ]
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

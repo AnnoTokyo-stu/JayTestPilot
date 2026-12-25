@@ -1,0 +1,28 @@
+# Dedicated named Workers reserve capacity independently from API/Web.
+x-performance: &performance
+  JayTestPilot_PERF_ENABLED: ${JTP_PERF_ENABLED:-false}
+  JayTestPilot_RUNNER_PERFORMANCE_ONLY: "true"
+
+services:
+  worker-perf-a:
+    extends:
+      file: compose.yaml
+      service: worker
+    profiles: [performance-cluster]
+    hostname: jtp-worker-perf-a
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "-B", "--schedule=/tmp/jtp-perf-beat", "-Q", "jtp-node-perf-a", "--concurrency", "1", "--loglevel", "INFO"]
+    environment:
+      <<: *performance
+      JayTestPilot_RUNNER_NODE_ID: perf-a
+      JayTestPilot_RUNNER_TOKEN: ${JTP_PERF_NODE_A_TOKEN:-}
+  worker-perf-b:
+    extends:
+      file: compose.yaml
+      service: worker
+    profiles: [performance-cluster]
+    hostname: jtp-worker-perf-b
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "-B", "--schedule=/tmp/jtp-perf-beat", "-Q", "jtp-node-perf-b", "--concurrency", "1", "--loglevel", "INFO"]
+    environment:
+      <<: *performance
+      JayTestPilot_RUNNER_NODE_ID: perf-b
+      JayTestPilot_RUNNER_TOKEN: ${JTP_PERF_NODE_B_TOKEN:-}

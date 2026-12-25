@@ -1,0 +1,14 @@
+- id: session-log-deepseek
+  config:
+    enabled: false
+- insert:
+    - id: jaytestpilot-product-mcp
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: jaytestpilot
+        transport: stdio
+        command: docker
+        args: [compose, --env-file, .env, -f, infrastructure/compose/compose.yaml, exec, -T, -e, JayTestPilot_MCP_TOKEN, api, python, -m, app.mcp.server]
+        cwd: <REPO_DIR>
+        failOnStartupError: true
+        toolCallTimeoutMs: 55000

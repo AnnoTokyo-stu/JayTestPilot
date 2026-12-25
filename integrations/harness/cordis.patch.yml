@@ -1,0 +1,12 @@
+- insert:
+    - id: jaytestpilot-mcp
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: jaytestpilot
+        transport: stdio
+        command: bash
+        args:
+          - -c
+          - 'if [[ -n "${JTP_MCP_ADAPTER:-}" ]]; then exec "$JTP_MCP_ADAPTER"; fi; exec docker exec -i -e JayTestPilot_MCP_TOKEN "${JTP_API_CONTAINER:?Set JTP_API_CONTAINER}" python -m app.mcp.server'
+        failOnStartupError: false
+        toolCallTimeoutMs: 55000

@@ -1,0 +1,11 @@
+services:
+  api:
+    build:
+      args: {JTP_LIGHT: "1"}
+    volumes: !reset []
+    environment:
+      JayTestPilot_KNOWLEDGE_MODEL_DIR: ""
+networks:
+  internal:
+    ipam:
+      config: [{subnet: 10.247.73.0/28}]

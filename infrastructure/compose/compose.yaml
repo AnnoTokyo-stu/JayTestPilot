@@ -1,0 +1,195 @@
+# P1-02 本地 Compose。用户入口只发布到 127.0.0.1；数据库与队列只在内部网络。
+name: JayTestPilot
+
+x-backend-env: &backend-env
+  JayTestPilot_TARGET_GRANTS: ${JayTestPilot_TARGET_GRANTS:-}
+  JayTestPilot_DATABASE_URL: postgresql+psycopg://JayTestPilot:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/JayTestPilot
+  JayTestPilot_REDIS_URL: redis://redis:6379/0
+  JayTestPilot_LOG_LEVEL: ${JayTestPilot_LOG_LEVEL:-INFO}
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-trixie
+    environment:
+      POSTGRES_USER: JayTestPilot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: JayTestPilot
+    # 仅回环发布，供本机 Alembic 与集成测试使用。
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U JayTestPilot -d JayTestPilot"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:8.4-trixie
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    # 不发布端口：只在 Docker 内部网络可达。
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    environment:
+      <<: *backend-env
+      JayTestPilot_ACCESS_MODE: ${JayTestPilot_ACCESS_MODE:-local}
+      JayTestPilot_ACCESS_GRANTS: ${JayTestPilot_ACCESS_GRANTS:-}
+      JayTestPilot_ENTERPRISE_BOOTSTRAP_SHA256: ${JayTestPilot_ENTERPRISE_BOOTSTRAP_SHA256:-}
+      JayTestPilot_PILOT_ENABLED: ${JTP_PILOT_ENABLED:-false}
+      JayTestPilot_OIDC_ISSUER: ${JayTestPilot_OIDC_ISSUER:-}
+      JayTestPilot_OIDC_CLIENT_ID: ${JayTestPilot_OIDC_CLIENT_ID:-}
+      JayTestPilot_OIDC_CLIENT_SECRET: ${JayTestPilot_OIDC_CLIENT_SECRET:-}
+      JayTestPilot_OIDC_REDIRECT_URI: ${JayTestPilot_OIDC_REDIRECT_URI:-}
+      JayTestPilot_MODEL_SECRETS: ${JayTestPilot_MODEL_SECRETS:-}
+      JayTestPilot_MODEL_ROUTES: ${JayTestPilot_MODEL_ROUTES:-}
+      JayTestPilot_VAULT_URL: ${JayTestPilot_VAULT_URL:-}
+      JayTestPilot_VAULT_TOKEN: ${JayTestPilot_VAULT_TOKEN:-}
+      JayTestPilot_CI_SOURCES: ${JayTestPilot_CI_SOURCES:-}
+      JayTestPilot_DEFECT_ISSUE_HOSTS: ${JayTestPilot_DEFECT_ISSUE_HOSTS:-}
+      JayTestPilot_DEFECT_CONNECTORS: ${JayTestPilot_DEFECT_CONNECTORS:-}
+      JayTestPilot_PERF_ENABLED: ${JTP_PERF_ENABLED:-false}
+    volumes: ["../../artifacts/runtime/knowledge-model:/opt/knowledge-model:ro"]
+    ports: ["127.0.0.1:8000:8000"]
+    networks: [internal]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8000/healthz').read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/backend.Dockerfile
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "-B", "--schedule=/tmp/jaytestpilot-beat", "-Q", "JayTestPilot", "--concurrency", "${JTP_WORKER_CONCURRENCY:-1}", "--loglevel", "INFO"]
+    restart: on-failure
+    environment:
+      <<: *backend-env
+      JayTestPilot_ACCESS_MODE: ${JayTestPilot_ACCESS_MODE:-local}
+      JayTestPilot_RUNNER_TOKEN: ${JayTestPilot_RUNNER_TOKEN:-}
+      JayTestPilot_RUNNER_IMAGE: ${JTP_API_RUNNER_IMAGE:-jaytestpilot-api-runner:p1-05}
+      JayTestPilot_WEB_RUNNER_IMAGE: ${JTP_WEB_RUNNER_IMAGE:-jaytestpilot-web-runner:p1-06}
+      JayTestPilot_PERF_ENABLED: ${JTP_PERF_ENABLED:-false}
+      JayTestPilot_JMETER_RUNNER_IMAGE: ${JTP_JMETER_RUNNER_IMAGE:-jaytestpilot-jmeter:p6}
+      JayTestPilot_POSTMAN_RUNNER_IMAGE: ${JTP_POSTMAN_RUNNER_IMAGE:-jaytestpilot-postman:p623-389c22a28d}
+      JayTestPilot_PERF_RUNNER_IMAGE: ${JTP_PERF_RUNNER_IMAGE:-jaytestpilot-perf-runner:p3}
+      JayTestPilot_RUNNER_NETWORK_A: ${COMPOSE_PROJECT_NAME:-jaytestpilot}_runner_a
+      JayTestPilot_RUNNER_NETWORK_B: ${COMPOSE_PROJECT_NAME:-jaytestpilot}_runner_b
+      JayTestPilot_RUNNER_NETWORK_WEB: ${COMPOSE_PROJECT_NAME:-jaytestpilot}_runner_web
+      JTP_SYNTHETIC_TOKEN_A: ${SUT_A_ORDER_TOKEN:?set SUT_A_ORDER_TOKEN in .env}
+      JTP_SYNTHETIC_TOKEN_B: ${SUT_B_ORDER_TOKEN:?set SUT_B_ORDER_TOKEN in .env}
+    group_add: ["${JTP_DOCKER_SOCKET_GID:-1001}"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    networks: [internal]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  # 两个本地合成环境。地址在下表记录，默认不允许动态业务写入。
+  sut-a:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/sut.Dockerfile
+    environment:
+      JAYTESTPILOT_ORDER_TOKEN: ${SUT_A_ORDER_TOKEN:?set SUT_A_ORDER_TOKEN in .env}
+    ports: ["127.0.0.1:8001:8001"]
+    networks: [internal, runner_a]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/openapi.json').read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  sut-b:
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/sut.Dockerfile
+    environment:
+      JAYTESTPILOT_ORDER_TOKEN: ${SUT_B_ORDER_TOKEN:?set SUT_B_ORDER_TOKEN in .env}
+    ports: ["127.0.0.1:8002:8001"]
+    networks: [internal, runner_b]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8001/openapi.json').read()"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  ui-sut:
+    image: bkimminich/juice-shop:v20.5.0
+    networks: [runner_web]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  web-runner-image:
+    profiles: [runner]
+    image: ${JTP_WEB_RUNNER_IMAGE:-jaytestpilot-web-runner:p1-06}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web-runner.Dockerfile
+    network_mode: none
+
+  runner-image:
+    profiles: [runner]
+    image: ${JTP_API_RUNNER_IMAGE:-jaytestpilot-api-runner:p1-05}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api-runner.Dockerfile
+    network_mode: none
+
+  perf-runner-image:
+    profiles: [runner]
+    image: ${JTP_PERF_RUNNER_IMAGE:-jaytestpilot-perf-runner:p3}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/perf-runner.Dockerfile
+    network_mode: none
+
+  # 集成测试在内部网络内运行，因此 Redis 不必对宿主发布。按需启动，不常驻。
+  tests:
+    profiles: [tests]
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/tests.Dockerfile
+    environment:
+      <<: *backend-env
+      # 容器视角的两个合成环境地址。
+      JayTestPilot_SUT_A_BASE_URL: http://sut-a:8001
+      JayTestPilot_SUT_B_BASE_URL: http://sut-b:8001
+      # 并发用例打真实运行的 api 服务。
+      JayTestPilot_API_BASE_URL: http://api:8000
+    networks: [internal]
+    volumes: ["../../artifacts/runtime/knowledge-model:/opt/knowledge-model:ro"]
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+      sut-a: {condition: service_healthy}
+      sut-b: {condition: service_healthy}
+      api: {condition: service_healthy}
+
+networks:
+  internal:
+    driver: bridge
+  runner_a:
+    internal: true
+  runner_b:
+    internal: true
+  runner_web:
+    internal: true
+
+volumes:
+  pgdata:

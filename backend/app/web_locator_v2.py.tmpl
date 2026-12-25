@@ -1,0 +1,41 @@
+# Configurable scopes for the current workflow's login controls and product list.
+def locator_configuration(target):
+    if IR.get("locator_check"):
+        return IR["locator_check"]["configuration"]
+    return IR["locator_guards"][target].get("configuration")
+
+
+def locator_scope(page, target):
+    config = locator_configuration(target)
+    if config is None:
+        return legacy_locator_scope(page, target)
+    root = page.locator("css=" + config["scope"]) if config["scope"] else product_card(page)
+    return root, "css=" + config["anchor"]
+
+
+def versioned_fingerprint(control, target):
+    result = control_fingerprint(control)
+    config = locator_configuration(target)
+    if config is None:
+        return result
+    if result["tag"] != config["tag"]:
+        return None
+    result["semantic"] = control.evaluate(r"""node => {
+        if (node.tagName === 'A') {
+            const url = new URL(node.href, location.href);
+            return (url.origin === location.origin ? url.pathname + url.hash.split('?')[0] : 'external').slice(0, 160);
+        }
+        if (node.tagName === 'INPUT') {
+            return (node.type + ':' + node.name.split('.').pop()).slice(0, 160);
+        }
+        return '';
+    }""")
+    return result
+
+
+def versioned_candidates(identity, target):
+    config = locator_configuration(target)
+    for name, binding in locator_candidates(identity):
+        if name == "role" and config:
+            binding["value"] = config["role"]
+        yield name, binding

@@ -1,0 +1,161 @@
+/* React Flow 的主题适配：节点、边、控件都走项目 CSS 变量（V1.0 §4.7.2）。 */
+
+.graph {
+  height: 520px;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--bg-inset);
+}
+
+.react-flow__pane {
+  background: var(--bg-inset);
+}
+
+.react-flow__background-pattern {
+  color: var(--border-subtle);
+}
+
+.react-flow__edge-path {
+  stroke: var(--border-strong);
+  stroke-width: 1.5;
+}
+
+.react-flow__edge[data-status='CONFIRMED'] .react-flow__edge-path {
+  stroke: var(--accent-primary);
+  stroke-width: 2;
+}
+
+.react-flow__edge[data-status='PROPOSED'] .react-flow__edge-path {
+  stroke: var(--status-warning);
+  stroke-dasharray: 5 4;
+}
+
+.react-flow__edge[data-status='REJECTED'] .react-flow__edge-path {
+  stroke: var(--text-muted);
+  stroke-dasharray: 2 5;
+  opacity: 0.6;
+}
+
+.react-flow__edge.selected .react-flow__edge-path {
+  stroke: var(--accent-hover);
+  stroke-width: 2.5;
+}
+
+.react-flow__arrowhead polyline,
+.react-flow__arrowhead path {
+  stroke: var(--border-strong);
+  fill: var(--border-strong);
+}
+
+.react-flow__edge-text {
+  fill: var(--text-secondary);
+  font-size: 10px;
+  font-family: var(--font-mono);
+}
+
+.react-flow__edge-textbg {
+  fill: var(--bg-surface);
+}
+
+.react-flow__controls {
+  box-shadow: var(--shadow-panel);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.react-flow__controls-button {
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  fill: currentColor;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--bg-elevated);
+}
+
+.react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.react-flow__minimap {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+}
+
+.react-flow__attribution {
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 9px;
+}
+
+.react-flow__attribution a {
+  color: var(--text-muted);
+}
+
+/* 自定义操作节点 */
+.opnode {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 196px;
+  max-width: 260px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-panel);
+  text-align: left;
+}
+
+.opnode.selected,
+.opnode[data-selected='true'] {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.opnode__top {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.opnode__method {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-chip);
+  background: var(--bg-inset);
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.04em;
+}
+
+.opnode__opid {
+  font-size: var(--fs-small);
+  font-weight: var(--fw-medium);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.opnode__path {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.react-flow__handle {
+  width: 7px;
+  height: 7px;
+  background: var(--border-strong);
+  border: 1px solid var(--bg-surface);
+}

@@ -1,0 +1,265 @@
+"""Generated Playwright test for the isolated local synthetic Web application."""
+
+import base64
+import hashlib
+import json
+import re
+import secrets
+import time
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import uuid4
+from zipfile import ZIP_DEFLATED, ZipFile
+
+from playwright.sync_api import Error as BrowserError
+from playwright.sync_api import TimeoutError as BrowserTimeout
+from playwright.sync_api import expect, sync_playwright
+
+IR = json.loads(__TEST_IR__)
+ORIGIN = IR["base_url"]
+CART = '[aria-label="Show the shopping cart"]'
+CONTROLS = """elements => elements.slice(0, 40).map(el => ({
+    tag: el.tagName.toLowerCase(), id: el.id.slice(0, 80),
+    type: (el.getAttribute('type') || '').slice(0, 30),
+    label: (el.getAttribute('aria-label') || '').slice(0, 100),
+    placeholder: (el.getAttribute('placeholder') || '').slice(0, 100),
+    text: el.tagName === 'BUTTON' ? el.innerText.trim().slice(0, 80) : ''
+}))"""
+
+
+def emit(prefix, value):
+    print(prefix + json.dumps(value, ensure_ascii=True), flush=True)
+
+
+def unique(locator):
+    expect(locator).to_have_count(1)
+    expect(locator).to_be_visible()
+    return locator
+
+
+def locate(page, spec):
+    if spec["strategy"] == "css":
+        return page.locator(spec["value"])
+    if spec["strategy"] == "testid":
+        return page.get_by_test_id(spec["value"])
+    if spec["strategy"] == "text":
+        return page.get_by_text(spec["value"], exact=True)
+    if spec["strategy"] == "placeholder":
+        return page.get_by_placeholder(spec["value"], exact=True)
+    if spec["strategy"] == "role":
+        return page.get_by_role(spec["value"], name=spec["name"], exact=True)
+    return page.get_by_label(spec["value"], exact=True)
+
+
+def dismiss(page, selector, timeout):
+    control = page.locator(selector)
+    try:
+        control.wait_for(state="visible", timeout=timeout)
+    except BrowserTimeout:
+        return
+    unique(control).dispatch_event("click")
+    expect(control).to_be_hidden()
+
+
+def open_login(page):
+    page.goto(ORIGIN + "/#/login", wait_until="domcontentloaded")
+    expect(page).to_have_title("OWASP Juice Shop")
+    unique(page.locator("#login-form"))
+    dismiss(page, '[aria-label="Close Welcome Banner"]', 5000)
+    dismiss(page, '[aria-label="dismiss cookie message"]', 1500)
+    dismiss(page, 'button[aria-label="X"]', 500)
+    backdrop = page.locator(".cdk-overlay-backdrop")
+    if backdrop.count():
+        page.keyboard.press("Escape")
+        expect(backdrop).to_have_count(0)
+
+
+def snapshot(page):
+    open_login(page)
+    results = {}
+    for key, spec in IR["candidates"].items():
+        control = locate(page, spec)
+        try:
+            count = control.count()
+            element = control.evaluate_all(CONTROLS)[0] if count == 1 else None
+            verified = count == 1 and control.is_visible() and bool(element["id"])
+        except BrowserError:
+            count, element, verified = None, None, False
+        results[key] = {"count": count, "verified": verified, "element": element}
+    emit("JTP_SNAPSHOT ", {
+        "url": page.url, "candidates": results,
+        "controls": page.locator("#login-form input, #login-form button").evaluate_all(CONTROLS),
+    })
+
+
+def register(context, email, password):
+    response = context.request.post(
+        ORIGIN + "/api/Users", max_redirects=0,
+        data={"email": email, "password": password, "passwordRepeat": password},
+    )
+    assert response.status == 201
+
+
+def login(page, email, password):
+    open_login(page)
+    bindings = IR["locators"]
+    controls = {
+        key: unique(locate(page, bindings[key])) for key in ("email", "password", "submit")
+    }
+    expect(controls["email"]).to_have_attribute("id", "email")
+    expect(controls["password"]).to_have_attribute("id", "password")
+    expect(controls["submit"]).to_have_attribute("id", "loginButton")
+    controls["email"].fill(email)
+    controls["password"].fill(password)
+    expect(controls["submit"]).to_be_enabled()
+    controls["submit"].dispatch_event("click")
+    if IR["scenario"] == "CART":
+        expect(page).to_have_url(re.compile(r"#/search"))
+        unique(page.locator(CART))
+
+
+def reject(page):
+    unique(page.get_by_text(IR["data"]["error"], exact=True))
+    expect(page).to_have_url(ORIGIN + "/#/login")
+    unique(page.locator("#navbarAccount")).dispatch_event("click")
+    unique(page.get_by_role("menuitem").filter(has_text=re.compile(r"\bLog\s*in\b", re.I)))
+    expect(page.get_by_role("menuitem", name="Go to user profile", exact=True)).to_have_count(0)
+
+
+def product_card(page):
+    return page.locator("app-product.product").filter(
+        has=page.get_by_text(IR["data"]["product"], exact=True)
+    )
+
+
+def search(page):
+    unique(page.get_by_role("button", name="Open search", exact=True)).click()
+    control = unique(page.locator("mat-toolbar input[type='text']:visible"))
+    control.fill(IR["data"]["query"])
+    control.press("Enter")
+    expect(page).to_have_url(re.compile(r"q=" + re.escape(IR["data"]["query"])))
+    unique(product_card(page))
+
+
+def add(page):
+    card = unique(product_card(page))
+    unique(card.get_by_role("button", name="Add to Basket", exact=True)).click()
+    expect(page.locator(CART)).to_have_text(re.compile(r"Basket\s*1\b"))
+
+
+def cart(page):
+    unique(page.locator(CART)).click()
+    expect(page).to_have_url(ORIGIN + "/#/basket")
+    row = unique(page.locator("mat-row").filter(
+        has=page.get_by_text(IR["data"]["product"], exact=True)
+    ))
+    cells = row.locator("mat-cell")
+    expect(cells).to_have_count(5)
+    expect(cells.nth(1)).to_have_text(IR["data"]["product"])
+    expect(cells.nth(2)).to_have_text(str(IR["data"]["quantity"]))
+
+
+def _safe_trace(raw):
+    """Keep timestamps and operation names. Omit raw inputs, networks and DOM."""
+    fields = {
+        "context-options": {"type", "version", "browserName", "platform", "wallTime",
+                            "monotonicTime", "origin", "contextId"},
+        "before": {"type", "callId", "startTime", "apiName", "class", "method", "pageId"},
+        "after": {"type", "callId", "endTime"},
+    }
+    with ZipFile(raw) as source, ZipFile("/tmp/web-trace.zip", "w", ZIP_DEFLATED) as target:
+        for item in source.infolist():
+            if not re.fullmatch(r"(?:\d+-)?trace\.trace", item.filename):
+                continue
+            if item.file_size > 2_000_000:
+                continue
+            lines = []
+            for line in source.read(item).splitlines():
+                event = json.loads(line)
+                kind = event.get("type")
+                if kind in fields:
+                    event = {key: value for key, value in event.items() if key in fields[kind]}
+                    if kind == "context-options":
+                        event.update(options={}, testIdAttributeName="data-testid")
+                    lines.append(json.dumps(event))
+            if lines:
+                target.writestr(item.filename, "\n".join(lines) + "\n")
+
+
+def failure_evidence(page, context, email):
+    try:
+        page.screenshot(path="/tmp/web-failure.png", timeout=3000, mask_color="#242424",
+                        mask=[page.locator("input"), page.get_by_text(email, exact=True)])
+    except BrowserError:
+        pass
+    raw = Path("/tmp/web-raw.zip")
+    try:
+        context.tracing.stop(path=raw)
+        _safe_trace(raw)
+    finally:
+        raw.unlink(missing_ok=True)
+    for kind, filename in (
+        ("SCREENSHOT", "/tmp/web-failure.png"), ("PLAYWRIGHT_TRACE", "/tmp/web-trace.zip")
+    ):
+        path = Path(filename)
+        if not path.is_file() or not 0 < path.stat().st_size <= 380_000:
+            continue
+        data = path.read_bytes()
+        prefix = f"JTP_ATTACHMENT {kind} "
+        print(prefix + f"{len(data)} {hashlib.sha256(data).hexdigest()}", flush=True)
+        encoded = base64.b64encode(data).decode("ascii")
+        for start in range(0, len(encoded), 4096):
+            print(prefix + encoded[start : start + 4096], flush=True)
+
+
+def event(ordinal, status, started, reason=None):
+    emit("JTP_STEP ", {
+        "ordinal": ordinal, "status": status, "assertions_passed": int(status == "PASSED"),
+        "duration_ms": int((time.monotonic() - started) * 1000), "reason_code": reason,
+    })
+
+
+def _route(route):
+    url = urlsplit(route.request.url)
+    expected = urlsplit(ORIGIN)
+    if (url.scheme, url.netloc) == (expected.scheme, expected.netloc):
+        route.continue_()
+    else:
+        route.abort()
+
+
+def test_approved_web_artifact():
+    email = f"p106-{uuid4().hex}@example.test"
+    password = secrets.token_urlsafe(18)
+    login_password = password + "-invalid" if IR["scenario"] == "LOGIN_REJECTED" else password
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(args=["--disable-dev-shm-usage"])
+        context = browser.new_context(service_workers="block", viewport={"width": 1200, "height": 780})
+        context.route("**/*", _route)
+        page = context.new_page()
+        page.set_default_timeout(5000)
+        context.tracing.start(screenshots=False, snapshots=False, sources=False)
+        actions = {
+            "snapshot": lambda: snapshot(page),
+            "register": lambda: register(context, email, password),
+            "login": lambda: login(page, email, login_password),
+            "rejected": lambda: reject(page),
+            "search": lambda: search(page),
+            "add": lambda: add(page),
+            "cart": lambda: cart(page),
+        }
+        try:
+            for ordinal, step in enumerate(IR["steps"], 1):
+                started = time.monotonic()
+                event(ordinal, "RUNNING", started)
+                try:
+                    actions[step["key"]]()
+                except (AssertionError, BrowserError):
+                    event(ordinal, "FAILED", started, "UI_ASSERTION_FAILED")
+                    failure_evidence(page, context, email)
+                    raise
+                event(ordinal, "PASSED", started)
+            context.tracing.stop()
+        finally:
+            context.close()
+            browser.close()

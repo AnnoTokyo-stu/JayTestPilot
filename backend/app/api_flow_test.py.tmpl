@@ -1,0 +1,100 @@
+"""Generated sequential API test. Secret values are resolved at execution time."""
+
+import json
+import os
+import time
+from urllib.parse import quote
+
+import pytest
+import requests
+
+TEST_IR = json.loads(__TEST_IR__)
+
+
+class StepFailure(Exception):
+    pass
+
+
+def _pointer(value, pointer):
+    for token in pointer.split("/")[1:]:
+        key = token.replace("~1", "/").replace("~0", "~")
+        value = value[int(key)] if isinstance(value, list) else value[key]
+    return value
+
+
+def _input(binding, responses):
+    if binding["source"] == "literal":
+        return binding["value"]
+    if binding["source"] == "step":
+        value = _pointer(responses[binding["step"]], binding["pointer"])
+    else:
+        value = os.environ.get(binding["ref"].removeprefix("env:"))
+        if not value:
+            raise StepFailure("SECRET_UNAVAILABLE")
+    return f"Bearer {value}" if binding["scheme"] == "bearer" else value
+
+
+def test_api_flow():
+    responses = {}
+    with requests.Session() as session:
+        session.trust_env = False
+        run_id = os.environ.get("JAYTESTPILOT_RUN_ID")
+        if run_id:
+            session.headers["X-JayTestPilot-Run-Id"] = run_id
+        for ordinal, step in enumerate(TEST_IR["steps"], 1):
+            started = time.monotonic()
+            event = {"ordinal": ordinal, "status": "RUNNING", "http_status": None,
+                     "assertions_passed": 0, "duration_ms": 0, "reason_code": None}
+            print("JTP_STEP " + json.dumps(event), flush=True)
+            path = step["path"]
+            parameters = {}
+            headers = {}
+            body = {}
+            send_body = False
+            try:
+                for target, binding in step["inputs"].items():
+                    location, _, name = target.partition(".")
+                    value = _input(binding, responses)
+                    if location == "path":
+                        path = path.replace("{" + name + "}", quote(str(value), safe=""))
+                    elif location == "query":
+                        parameters[name] = value
+                    elif location == "header":
+                        headers[name] = str(value)
+                    else:
+                        send_body = True
+                        if name:
+                            body[name] = value
+                        else:
+                            body = value
+                if send_body:
+                    headers.setdefault("Content-Type", "application/json")
+                with session.request(
+                    step["method"], TEST_IR["base_url"] + path, params=parameters,
+                    headers=headers, data=json.dumps(body) if send_body else None,
+                    timeout=step["timeout_seconds"], allow_redirects=False,
+                ) as response:
+                    event["http_status"] = response.status_code
+                    if response.status_code != step["expected_status"]:
+                        raise StepFailure("HTTP_ASSERTION_FAILED")
+                    content = response.headers.get("Content-Type", "").split(";", 1)[0].lower()
+                    payload = response.json() if content == "application/json" or content.endswith("+json") else None
+                    responses[step["key"]] = payload
+                    for assertion in step["assertions"]:
+                        actual = _pointer(payload, assertion["pointer"])
+                        if json.dumps(actual, sort_keys=True) != json.dumps(assertion["equals"], sort_keys=True):
+                            raise StepFailure("JSON_ASSERTION_FAILED")
+                        event["assertions_passed"] += 1
+            except StepFailure as exc:
+                event["reason_code"] = str(exc)
+            except requests.Timeout:
+                event["reason_code"] = "REQUEST_TIMEOUT"
+            except requests.RequestException:
+                event["reason_code"] = "REQUEST_FAILED"
+            except (KeyError, IndexError, TypeError, ValueError):
+                event["reason_code"] = "INVALID_RESPONSE_OR_INPUT"
+            event["status"] = "FAILED" if event["reason_code"] else "PASSED"
+            event["duration_ms"] = round((time.monotonic() - started) * 1000)
+            print("JTP_STEP " + json.dumps(event), flush=True)
+            if event["reason_code"]:
+                pytest.fail(f"{step['key']}: {event['reason_code']}", pytrace=False)

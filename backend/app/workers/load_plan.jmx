@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jmeterTestPlan version="1.2" properties="5.0" jmeter="5.6.3">
+<hashTree>
+<TestPlan guiclass="TestPlanGui" testclass="TestPlan" enabled="true" testname="items"><elementProp name="TestPlan.user_defined_variables" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp></TestPlan>
+<hashTree>
+<ThreadGroup guiclass="ThreadGroupGui" testclass="ThreadGroup" enabled="true" testname="approved load">
+<stringProp name="ThreadGroup.on_sample_error">continue</stringProp>
+<elementProp name="ThreadGroup.main_controller" elementType="LoopController"><boolProp name="LoopController.continue_forever">false</boolProp><intProp name="LoopController.loops">{loops}</intProp></elementProp>
+<intProp name="ThreadGroup.num_threads">{vus}</intProp><intProp name="ThreadGroup.ramp_time">0</intProp>
+</ThreadGroup>
+<hashTree>
+<HTTPSamplerProxy guiclass="HttpTestSampleGui" testclass="HTTPSamplerProxy" enabled="true" testname="lookup"><elementProp name="HTTPsampler.Arguments" elementType="Arguments"><collectionProp name="Arguments.arguments"/></elementProp>
+<stringProp name="HTTPSampler.domain">127.0.0.1</stringProp><stringProp name="HTTPSampler.port">18975</stringProp><stringProp name="HTTPSampler.protocol">http</stringProp>
+<stringProp name="HTTPSampler.path">/openapi.json</stringProp><stringProp name="HTTPSampler.method">GET</stringProp><stringProp name="HTTPSampler.response_timeout">1000</stringProp></HTTPSamplerProxy>
+<hashTree><ConstantTimer guiclass="ConstantTimerGui" testclass="ConstantTimer" enabled="true" testname="pace"><stringProp name="ConstantTimer.delay">{interval}</stringProp></ConstantTimer><hashTree/></hashTree>
+</hashTree></hashTree></hashTree></jmeterTestPlan>

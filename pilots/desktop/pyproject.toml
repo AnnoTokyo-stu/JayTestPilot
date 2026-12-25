@@ -1,0 +1,12 @@
+[project]
+name = "jtp-desktop-pilot"
+version = "0.1.0"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "paho-mqtt==2.1.0", # EPL-2.0 / EDL-1.0, MQTT acknowledgements
+  "websockets==15.0.1", # BSD-3-Clause, synchronous WebSocket client and server
+  "pillow==13.0.0", # MIT-CMU, capture only our HWND
+]
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.14.1"] # MIT, regression testing and lint

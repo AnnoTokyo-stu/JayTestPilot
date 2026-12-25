@@ -1,0 +1,29 @@
+services:
+  api:
+    image: jtp-p703-api:latest
+    volumes: !reset []
+    environment:
+      JayTestPilot_KNOWLEDGE_MODEL_DIR: ""
+      JayTestPilot_MODEL_ROUTES: "{}"
+      JayTestPilot_MODEL_SECRETS: "{}"
+  dashboard:
+    image: jtp-p703-dashboard:latest
+  worker:
+    image: jtp-p703-api:latest
+    environment:
+      JayTestPilot_KNOWLEDGE_MODEL_DIR: ""
+  sut-a:
+    image: jtp-p705-order:local
+networks:
+  internal:
+    ipam:
+      config: [{subnet: "${DR_NET:?}"}]
+  runner_a:
+    ipam:
+      config: [{subnet: "${DR_API_NET:?}"}]
+  runner_web:
+    ipam:
+      config: [{subnet: "${DR_WEB_NET:?}"}]
+  runner_b:
+    ipam:
+      config: [{subnet: "${DR_B_NET:?}"}]

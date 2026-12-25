@@ -1,0 +1,23 @@
+# Only for a separate local jtp-p7 lab, after compose.yaml and deploy.yaml.
+services:
+  api:
+    volumes: !override ["../../../JayTestPilot/artifacts/runtime/knowledge-model:/opt/knowledge-model:ro"]
+    ports: !override
+      - "127.0.0.1:18081:18081"
+  identity:
+    image: quay.io/keycloak/keycloak:26.8.3
+    network_mode: "service:api"
+    command: ["start-dev","--import-realm", "--http-port=18081", "--hostname=http://127.0.0.1:18081"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: p7admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${P7_KC_ADMIN_PASSWORD:?set local bootstrap password}
+    volumes:
+      - "${P7_REALM_FILE}:/opt/keycloak/data/import/jtp-lab-realm.json:ro"
+      - p7_identity:/opt/keycloak/data
+volumes:
+  p7_identity: {}
+networks:
+  internal:
+    ipam:
+      config: [{subnet: 10.247.72.0/28}]
+

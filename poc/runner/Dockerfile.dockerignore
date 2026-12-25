@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!uv.lock
+!browsers/
+!browsers/*.py
+!browsers/snapshot.js
+!tests/
+!tests/conftest.py
+!runner/
+!runner/entrypoint.sh

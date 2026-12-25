@@ -1,0 +1,63 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.13.13"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24.24.0"
+      - run: npm install --global pnpm@11.25.0
+      - run: bash scripts/ci-check.sh
+
+  acceptance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - name: Report CI start
+        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch && vars.JTP_CI_URL != ''
+        continue-on-error: true
+        env:
+          JTP_CI_URL: ${{ vars.JTP_CI_URL }}
+          JTP_CI_SOURCE: ${{ vars.JTP_CI_SOURCE }}
+          JTP_CI_PROJECT: ${{ vars.JTP_CI_PROJECT }}
+          JTP_CI_TOKEN: ${{ secrets.JTP_CI_TOKEN }}
+        run: python3 scripts/report-ci.py github pending
+      - id: acceptance
+        run: bash scripts/ci-acceptance.sh
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event.repository.private
+        with:
+          name: product-acceptance
+          path: artifacts/ci/
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Report CI result
+        if: always() && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch && vars.JTP_CI_URL != ''
+        continue-on-error: true
+        env:
+          JTP_CI_URL: ${{ vars.JTP_CI_URL }}
+          JTP_CI_SOURCE: ${{ vars.JTP_CI_SOURCE }}
+          JTP_CI_PROJECT: ${{ vars.JTP_CI_PROJECT }}
+          JTP_CI_TOKEN: ${{ secrets.JTP_CI_TOKEN }}
+          JTP_JOB_OUTCOME: ${{ steps.acceptance.outcome || 'skipped' }}
+        run: python3 scripts/report-ci.py github "$JTP_JOB_OUTCOME"

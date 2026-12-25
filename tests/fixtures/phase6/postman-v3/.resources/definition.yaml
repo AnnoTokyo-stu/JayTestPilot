@@ -1,0 +1,11 @@
+$kind: collection
+name: p611
+description: ""
+variables:
+  sku: default
+auth:
+  - id: 30ead14e-80d4-4f45-b4e8-1ee496a85322
+    type: bearer
+    name: bearer auth
+    credentials:
+      token: "{{sku}}"

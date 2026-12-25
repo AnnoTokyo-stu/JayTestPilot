@@ -1,0 +1,5 @@
+Requirement: Parking reservations
+Rule: Check before booking
+Query: Parking space
+Step: GET /spaces/17
+Expected: vacant=YES

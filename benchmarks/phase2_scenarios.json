@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "baseline_commit": "c2b33b5",
+  "repetitions": 3,
+  "scenarios": [
+    {"id": "order", "status": "SUCCEEDED", "step": "payments", "assertions": 1, "http_statuses": [200, 201, 200, 200, 409, 200, 200]},
+    {"id": "cart", "status": "SUCCEEDED", "step": "cart", "assertions": 1, "locator_targets": ["email", "password", "submit"], "product": "Apple Juice (1000ml)", "quantity": 1},
+    {"id": "password", "status": "SUCCEEDED", "step": "rejected", "assertions": 1, "message": "Invalid email or password."},
+    {"id": "cart_failure", "status": "FAILED", "step": "cart", "assertions": 1, "reason": "UI_ASSERTION_FAILED", "expected_quantity": 2, "fixture_quantity": 1}
+  ]
+}

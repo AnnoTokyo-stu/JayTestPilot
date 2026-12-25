@@ -1,0 +1,14 @@
+"""Generated from the imported Order Demo API contract and reviewed business scenarios."""
+
+import pytest
+
+from api_testing.runtime import run_case
+
+OPERATIONS = {{ operations | python_literal }}
+SCHEMAS = {{ schemas | python_literal }}
+CASES = {{ cases | python_literal }}
+
+
+@pytest.mark.parametrize("case", CASES)
+def test_order_api(case: str) -> None:
+    run_case(case, CASES[case], OPERATIONS, SCHEMAS)

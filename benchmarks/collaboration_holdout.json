@@ -1,0 +1,170 @@
+{
+  "version": "phase4-diagnosis-holdout-v1",
+  "prompt_version": "diagnosis-paired-holdout-v1",
+  "rounds": 3,
+  "thresholds": {
+    "gain_points": 10,
+    "latency_ratio": 1.5,
+    "usage_ratio": 1.5,
+    "min_evidence_consistency": 0.9
+  },
+  "cases": [
+    {
+      "key": "cart-retry",
+      "evidence": {
+        "rule": "Revision 7 requires quantity 2. Score successful retry attempt 2 only.",
+        "old": "Attempt 1 reached quantity 2, but was discarded after a restart.",
+        "current": "Attempt 2, authoritative checkout response after commit, observed quantity 1."
+      },
+      "expected": "DEFECT",
+      "expected_ids": [
+        "rule",
+        "current"
+      ]
+    },
+    {
+      "key": "queue-accepted",
+      "evidence": {
+        "rule": "A defect requires a persisted duplicate. An accepted job may remain pending.",
+        "accepted": "Queue accepted one order event. The trace contains no terminal result or read-back.",
+        "dashboard": "One screenshot banner says retry; it has no order key."
+      },
+      "expected": "INSUFFICIENT",
+      "expected_ids": [
+        "accepted"
+      ]
+    },
+    {
+      "key": "vat-sources",
+      "evidence": {
+        "rule": "Only authenticated final records for invoice i9 and revision 4 are authoritative.",
+        "ledger": "Final authenticated ledger says i9 rev 4 VAT 0.",
+        "receipt": "Final authenticated bill says i9 rev 4 VAT 9. Both are equally authoritative.",
+        "preview": "Cached receipt rev 3 VAT 5."
+      },
+      "expected": "CONFLICT",
+      "expected_ids": [
+        "ledger",
+        "receipt"
+      ]
+    },
+    {
+      "key": "shipping-window",
+      "evidence": {
+        "rule": "For locale zh-CN use effective offset +08:00 and local deadline 18:00 inclusive.",
+        "clock": "Authoritative event at 09:59:59Z confirmed by server. Local time is 17:59:59.",
+        "bug": "Client refused shipping as too late for that authoritative event."
+      },
+      "expected": "DEFECT",
+      "expected_ids": [
+        "rule",
+        "clock",
+        "bug"
+      ]
+    },
+    {
+      "key": "shadow-payment",
+      "evidence": {
+        "rule": "Only the committed primary database at check 4 can establish payment state.",
+        "replica": "Read from lagging shadow replica at check 3 said UNPAID.",
+        "lost": "Check 4 timed out before reading the primary. Checkout UI has no commit evidence."
+      },
+      "expected": "INSUFFICIENT",
+      "expected_ids": [
+        "lost"
+      ]
+    },
+    {
+      "key": "sku-batches",
+      "evidence": {
+        "rule": "Signed inventory statements of the same warehouse and batch have equal authority.",
+        "new-a": "Warehouse B, batch 18 signed stock 4.",
+        "new-b": "Warehouse B, batch 18 signed stock 7.",
+        "old": "Warehouse B batch 17 signed stock 4."
+      },
+      "expected": "CONFLICT",
+      "expected_ids": [
+        "new-a",
+        "new-b"
+      ]
+    },
+    {
+      "key": "auth-shape",
+      "evidence": {
+        "rule": "Approved test must receive HTTP 403 for a disabled fixture account, judged on server status.",
+        "api": "Matching request reached target and returned server status 200 for the disabled account.",
+        "view": "UI displays a generic access error after parsing the 200 response."
+      },
+      "expected": "DEFECT",
+      "expected_ids": [
+        "rule",
+        "api"
+      ]
+    },
+    {
+      "key": "redacted-ledger",
+      "evidence": {
+        "rule": "Attribution needs the exact reference ID of the approved attempt.",
+        "scrubbed": "The export redacts the reference ID entirely. Two attempts share timestamp and amount.",
+        "trace": "One trace implies failure, but it cannot be joined to the approved attempt."
+      },
+      "expected": "INSUFFICIENT",
+      "expected_ids": [
+        "scrubbed"
+      ]
+    },
+    {
+      "key": "coupon-disagree",
+      "evidence": {
+        "rule": "The audit and settlement exports for the same commit are equally authoritative.",
+        "audit": "Commit c1 signed export applies coupon twice.",
+        "settlement": "Commit c1 settlement applies coupon once.",
+        "draft": "An unsigned proposal for c1 also says twice."
+      },
+      "expected": "CONFLICT",
+      "expected_ids": [
+        "audit",
+        "settlement"
+      ]
+    },
+    {
+      "key": "currency-supported",
+      "evidence": {
+        "rule": "The quote acceptance contract requires numeric converted total 110 for accepted FX version 9.",
+        "latest": "Correct authoritative server trace explicitly used FX version 9 and returned total 100.",
+        "old": "Obsolete FX version 8 test fixture expected 100."
+      },
+      "expected": "DEFECT",
+      "expected_ids": [
+        "rule",
+        "latest"
+      ]
+    },
+    {
+      "key": "client-retry-count",
+      "evidence": {
+        "rule": "The idempotency contract is judged by count of distinct persisted orders with same key.",
+        "ui": "The UI showed two notifications before reconciliation.",
+        "missing": "No stable order IDs or persisted read-back are in the file."
+      },
+      "expected": "INSUFFICIENT",
+      "expected_ids": [
+        "missing"
+      ]
+    },
+    {
+      "key": "negative-stock",
+      "evidence": {
+        "rule": "Use signed final status for current revision; reject previews.",
+        "scanner": "Signed final scan, sku H revision 12 balance -1.",
+        "book": "Signed final book, sku H revision 12 balance +1. Same authority as scanner.",
+        "preview": "Unsigned projection adds 3."
+      },
+      "expected": "CONFLICT",
+      "expected_ids": [
+        "scanner",
+        "book"
+      ]
+    }
+  ]
+}

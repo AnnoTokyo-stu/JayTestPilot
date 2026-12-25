@@ -1,0 +1,5 @@
+Requirement: Library lending
+Rule: Check before checkout
+Query: Book availability
+Step: GET /books/42
+Expected: available=YES

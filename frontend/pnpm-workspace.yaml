@@ -1,0 +1,4 @@
+# pnpm 12 不再读取 package.json 的 "pnpm" 字段，构建脚本白名单改到此处（设置名 allowBuilds）。
+# esbuild 是 Vite 7 的依赖，其安装脚本用于链接本机平台二进制，必须允许执行。
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,1 @@
+{"name":"jtp-wechat-pilot","private":true,"dependencies":{"miniprogram-automator":"0.13.0"},"devDependencies":{"ws":"6.2.8"},"overrides":{"debug":"4.4.3","jpeg-js":"0.4.4","minimist":"0.2.4","phin":"3.7.1"}}

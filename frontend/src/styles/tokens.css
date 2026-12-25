@@ -1,0 +1,163 @@
+/*
+ * 设计 Token。色值来自 V1.0 §4.7.1（浅色：暖橘 + 米白）与 §4.7.2（深色：黑白灰）。
+ * 组件只允许引用本文件的语义化变量，不得在组件里硬编码色值（V1.0 §4.7.3）。
+ * 圆角、间距、动效的具体数值参考 VibeFather SaaS App Dashboard Starter 的公开
+ * DESIGN.md（卡片 14px / 对话框 16px / 输入与按钮 8px / 小标签 6px / 状态药丸全圆角；
+ * 主区 28px、面板 20-24px、栅格间距 16-20px、标签到字段 8px、表单组 18px；
+ * 过渡 120-180ms ease-out；焦点环 2px），配色一律按本项目方案，不沿用其钴蓝。
+ */
+
+:root {
+  /* 字体 */
+  --font-sans:
+    'Inter', 'Noto Sans SC', 'Segoe UI', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei',
+    'Hiragino Sans GB', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', 'SFMono-Regular', Consolas, monospace;
+
+  --fs-display: 1.75rem;
+  --fs-title: 1.3125rem;
+  --fs-section: 1.0625rem;
+  --fs-body: 0.9375rem;
+  --fs-small: 0.8125rem;
+  --fs-micro: 0.75rem;
+
+  --lh-tight: 1.25;
+  --lh-body: 1.55;
+
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* 间距 */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-7: 28px;
+  --sp-8: 36px;
+  --sp-9: 48px;
+
+  --gap-grid: 18px;
+  --pad-main: 28px;
+  --pad-panel: 22px;
+  --gap-label-field: 8px;
+  --gap-form-group: 18px;
+
+  /* 圆角 */
+  --radius-chip: 6px;
+  --radius-control: 8px;
+  --radius-card: 14px;
+  --radius-dialog: 16px;
+  --radius-pill: 999px;
+
+  /* 布局 */
+  --sidebar-w: 232px;
+  --sidebar-w-collapsed: 68px;
+  --topbar-h: 64px;
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --touch-min: 44px;
+
+  /* 动效 */
+  --dur-fast: 120ms;
+  --dur-base: 160ms;
+  --dur-slow: 180ms;
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* 层级 */
+  --z-sticky: 20;
+  --z-drawer: 60;
+  --z-dialog: 70;
+  --z-toast: 90;
+
+  --focus-ring-w: 2px;
+}
+
+/* 浅色主题：暖橘 + 米白 */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg-canvas: #f7f3ea;
+  --bg-surface: #fffcf5;
+  --bg-elevated: #f1eadf;
+  --bg-inset: #f3ece1;
+
+  --text-primary: #2b2621;
+  --text-secondary: #71675d;
+  --text-muted: #938a7f;
+  --text-on-accent: #fffcf5;
+
+  --border-default: #e5d9c9;
+  --border-strong: #d3c3ae;
+  --border-subtle: #ede3d6;
+
+  /*
+   * 浅色强调色按 Figma 调深：#c86a3a 在 --bg-surface(#fffcf5) 上只有约 3.67:1，
+   * 作为按钮底色与链接文字都不够；#a34d28 约 5.62:1，过 WCAG AA 正文阈值。
+   */
+  --accent-primary: #a34d28;
+  --accent-hover: #88401f;
+  --accent-soft: #f4e1d3;
+
+  --status-success: #34735a;
+  --status-warning: #875a20;
+  --status-danger: #a34239;
+  --status-info: #4a6274;
+  --status-neutral: #71675d;
+
+  --status-success-soft: #e2ece7;
+  --status-warning-soft: #f6e8d5;
+  --status-danger-soft: #f4dedb;
+  --status-info-soft: #e3e9ee;
+  --status-neutral-soft: #ece5db;
+
+  --shadow-panel: 0 1px 2px rgb(43 38 33 / 6%);
+  --shadow-overlay: 0 12px 32px rgb(43 38 33 / 16%);
+  --overlay-backdrop: rgb(43 38 33 / 32%);
+
+  --focus-ring: var(--accent-primary);
+}
+
+/* 深色主题：传统黑白灰。状态不靠颜色区分，始终配文字与图标。 */
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg-canvas: #101010;
+  --bg-surface: #171717;
+  --bg-elevated: #222222;
+  --bg-inset: #1c1c1c;
+
+  --text-primary: #f5f5f5;
+  --text-secondary: #b6b6b6;
+  --text-muted: #8a8a8a;
+  --text-on-accent: #101010;
+
+  --border-default: #363636;
+  --border-strong: #4a4a4a;
+  --border-subtle: #2a2a2a;
+
+  --accent-primary: #f2f2f2;
+  --accent-hover: #ffffff;
+  --accent-soft: #2b2b2b;
+
+  --status-success: #d5d5d5;
+  --status-warning: #afafaf;
+  --status-danger: #f5f5f5;
+  --status-info: #888888;
+  --status-neutral: #b6b6b6;
+
+  --status-success-soft: #242424;
+  --status-warning-soft: #242424;
+  --status-danger-soft: #2e2e2e;
+  --status-info-soft: #202020;
+  --status-neutral-soft: #202020;
+
+  --shadow-panel: 0 1px 2px rgb(0 0 0 / 40%);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 58%);
+  --overlay-backdrop: rgb(0 0 0 / 62%);
+
+  --focus-ring: #f2f2f2;
+}

@@ -1,0 +1,62 @@
+{
+  "info": {
+    "name": "fail",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:1"
+    }
+  ],
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{sku}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "lookup",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/items/{{sku}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('saved', pm.response.json().sku);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "verify",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/items/{{saved}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('status', () => pm.response.to.have.status(404));",
+              "pm.test('same item', () => pm.expect(pm.response.json().sku).to.eql(pm.iterationData.get('sku')));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

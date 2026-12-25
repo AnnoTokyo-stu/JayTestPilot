@@ -1,0 +1,10 @@
+[
+  {"id": "order_cancel", "query": "订单取消后还能支付吗", "source": "订单业务规则", "contains": "禁止支付"},
+  {"id": "order_payments", "query": "取消后支付记录会增加吗", "source": "订单业务规则", "contains": "支付记录保持为 0"},
+  {"id": "cart_quantity", "query": "购物车一次添加商品之后显示什么数量", "source": "购物车 PRD", "contains": "数量为 1"},
+  {"id": "password_rejection", "query": "密码输错会保持未登录吗", "source": "登录测试规范", "contains": "保持未登录"},
+  {"id": "http_status", "query": "支付接口 HTTP 409", "source": "订单接口", "contains": "HTTP 409"},
+  {"id": "operation_id", "query": "pay_order", "source": "订单接口", "contains": "POST /orders/{orderId}/pay"},
+  {"id": "unknown_subject", "query": "员工年假如何折算"},
+  {"id": "unknown_protocol", "query": "支付接口 HTTP 418"}
+]

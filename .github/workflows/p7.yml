@@ -1,0 +1,38 @@
+name: P7 PetClinic
+on:
+  push:
+    branches: [p7-petclinic-ci]
+permissions:
+  contents: read
+jobs:
+  petclinic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: scripts/Get-PetClinicArchives.ps1
+      - name: Build pinned samples
+        run: |
+          mkdir -p ../samples
+          pwsh -File scripts/Get-PetClinicArchives.ps1 -Cache "$PWD/../samples"
+          for zip in ../samples/*.zip; do unzip -q "$zip" -d ../samples; done
+          for pom in ../samples/spring-*/pom.xml; do mvn -B -ntp -f "$pom" -DskipTests package; done
+      - name: Deploy and test
+        run: |
+          docker compose -f pilots/petclinic/compose.yaml up -d
+          docker build -f infrastructure/docker/web-runner.Dockerfile -t p7-runner .
+          P7_IMAGE=p7-runner bash pilots/petclinic/ci.sh
+      - if: always() && github.event.repository.private
+        uses: actions/upload-artifact@v4
+        with:
+          name: petclinic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: evidence/
+          retention-days: 14
+

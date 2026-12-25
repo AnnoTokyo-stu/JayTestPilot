@@ -1,0 +1,47 @@
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:v20.5.0
+    networks: [test]
+    healthcheck:
+      test: ["CMD", "/nodejs/bin/node", "-e", "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  runner:
+    image: jaytestpilot-poc-runner:py312-pw1653
+    build:
+      context: ..
+      dockerfile: runner/Dockerfile
+    init: true
+    user: "${RUNNER_UID:-1000}:${RUNNER_GID:-1000}"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    cpus: 2
+    mem_limit: 2g
+    pids_limit: 256
+    shm_size: 256m
+    tmpfs: [/tmp]
+    environment:
+      SUT_UI_BASE_URL: http://juice-shop:3000
+      JAYTESTPILOT_DOCKER_RUNNER: "1"
+      JAYTESTPILOT_RUN_ID: "${JAYTESTPILOT_RUN_ID:?Run with scripts/run_docker_poc.sh}"
+      ARTIFACTS_DIR: /out
+    networks: [test]
+    volumes:
+      - type: bind
+        source: "${RUNNER_TEST_FILE:?Provide the generated test path}"
+        target: /app/tests/test_generated_login.py
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${RUNNER_RUN_DIR:?Provide a dedicated evidence directory}"
+        target: "/out/runs/${JAYTESTPILOT_RUN_ID}"
+        bind:
+          create_host_path: false
+
+networks:
+  test:
+    internal: true

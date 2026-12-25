@@ -1,0 +1,11 @@
+"preview": intended.evaluate(r"""node => {
+            const rect = node.getBoundingClientRect();
+            const x = Math.max(0, rect.left), y = Math.max(0, rect.top);
+            const w = Math.min(innerWidth, rect.right) - x, h = Math.min(innerHeight, rect.bottom) - y;
+            if (w <= 0 || h <= 0) return null;
+            const ancestors = [];
+            for (let el = node.parentElement; el && ancestors.length < 8; el = el.parentElement)
+                ancestors.unshift(el.localName.slice(0,48));
+            const role = node.getAttribute('role') || ({a:'link',button:'button',input:'textbox'})[node.localName];
+            return {box:[x,y,w,h], ancestors, role: (role || '').slice(0,40)};
+        }""") if identity else None,

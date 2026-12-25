@@ -1,0 +1,118 @@
+# Locator-maintenance helpers for generated revision 1 scripts.
+from urllib.parse import quote
+
+
+class LocatorChanged(AssertionError):
+    reason_code = "LOCATOR_STALE"
+
+
+def open_locator_page(page, target):
+    open_login(page)
+    if target == "add":
+        query = quote(IR["data"]["query"], safe="")
+        page.goto(ORIGIN + "/#/search?q=" + query, wait_until="domcontentloaded")
+        expect(page).to_have_title("OWASP Juice Shop")
+        try:
+            product_card(page).first.wait_for(state="visible")
+        except BrowserTimeout:
+            pass
+
+
+def locator_scope(page, target):
+    if target == "submit":
+        return page.locator("#login-form"), "button[type=submit]"
+    return product_card(page), "button.btn-basket"
+
+
+def control_fingerprint(control):
+    return control.evaluate(r"""node => ({
+        tag: node.tagName.toLowerCase(),
+        id: node.id.slice(0, 80),
+        type: (node.getAttribute('type') || '').slice(0, 30),
+        label: (node.getAttribute('aria-label') || '').trim().slice(0, 100),
+        testid: (node.getAttribute('data-testid') || '').slice(0, 80),
+        text: node.innerText.trim().replace(/\s+/g, ' ').slice(0, 100)
+    })""")
+
+
+def locator_match(root, binding, intended):
+    picked = locate(root, binding)
+    try:
+        count = picked.count()
+        if count != 1 or not picked.is_visible() or intended is None:
+            return picked, {"count": count, "verified": False}
+        handle = intended.element_handle(timeout=1500)
+        try:
+            verified = picked.evaluate("(element, control) => element === control", handle)
+        finally:
+            handle.dispose()
+        return picked, {"count": count, "verified": verified}
+    except BrowserError:
+        return picked, {"count": None, "verified": False}
+
+
+def locator_candidates(identity):
+    if identity["label"] or identity["text"]:
+        yield "role", {"strategy": "role", "value": "button", "name": identity["label"] or identity["text"]}
+    if identity["testid"]:
+        yield "testid", {"strategy": "testid", "value": identity["testid"]}
+    if re.fullmatch(r"[a-zA-Z_][a-zA-Z0-9_-]*", identity["id"]):
+        yield "id", {"strategy": "css", "value": "#" + identity["id"]}
+
+
+def locator_snapshot(page):
+    check = IR["locator_check"]
+    target = check["target"]
+    open_locator_page(page, target)
+    root, selector = locator_scope(page, target)
+    scope_count = root.count()
+    intended = root.locator(selector) if scope_count == 1 else None
+    count = intended.count() if intended is not None else 0
+    visible = intended is not None and count == 1 and intended.is_visible()
+    identity = control_fingerprint(intended) if visible else None
+    previous_root = root if check["previous_scoped"] else page
+    _, previous = locator_match(previous_root, check["previous_locator"], intended if visible else None)
+    candidates = {}
+    if identity:
+        for name, binding in locator_candidates(identity):
+            _, match = locator_match(root, binding, intended)
+            candidates[name] = {**match, "binding": binding}
+    emit("JTP_SNAPSHOT ", {
+        "target": target, "scope_count": scope_count, "control_count": count,
+        "control": identity, "previous": previous, "candidates": candidates,
+    })
+    try:
+        screenshot = page.screenshot(animations="disabled", mask=[page.locator("input")], timeout=3000)
+    except BrowserError:
+        return
+    if len(screenshot) <= 380_000:
+        prefix = "JTP_ATTACHMENT SCREENSHOT "
+        print(prefix + f"{len(screenshot)} {hashlib.sha256(screenshot).hexdigest()}", flush=True)
+        encoded = base64.b64encode(screenshot).decode("ascii")
+        for start in range(0, len(encoded), 4096):
+            print(prefix + encoded[start : start + 4096], flush=True)
+
+
+def repaired_control(page, target):
+    guard = IR["locator_guards"][target]
+    root, selector = locator_scope(page, target)
+    try:
+        if root.count() == 1:
+            intended = root.locator(selector)
+            if intended.count() == 1 and intended.is_visible():
+                identity = control_fingerprint(intended)
+                chosen, match = locator_match(root, guard["binding"], intended)
+                if identity == guard["control"] and match["verified"]:
+                    return chosen
+    except BrowserError as exc:
+        raise LocatorChanged("The approved control could not be revalidated") from exc
+    raise LocatorChanged("The approved control changed; capture and review a fresh locator check")
+
+
+def check_approved_locators(page):
+    for target in IR["locator_guards"]:
+        try:
+            open_locator_page(page, target)
+            repaired_control(page, target)
+        except (AssertionError, BrowserError) as exc:
+            raise LocatorChanged("Locator precheck stopped the run before registration") from exc

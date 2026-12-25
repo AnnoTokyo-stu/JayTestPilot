@@ -1,0 +1,28 @@
+"""Generated from the phase-0 login IR."""
+
+import pytest
+from playwright.sync_api import Page, expect
+
+from browsers import ui
+from browsers.locators import LocatorSpec, make_locator
+
+
+@pytest.mark.requires_sut
+def test_{{ ir.case_id }}(page: Page, credentials: ui.Credentials) -> None:
+    purpose = {{ ir.purpose | python_literal }}
+{% for step in ir.steps %}
+{% if step.action == "open_login" %}
+    ui.open_home(page)
+    ui.open_login(page)
+{% elif step.action in ("fill_credential", "submit_login") %}
+    {{ step.locator }} = make_locator(page, LocatorSpec.model_validate_json({{ locators[step.locator] | python_literal }}))
+    expect({{ step.locator }}, purpose).to_have_count(1)
+{% if step.action == "fill_credential" %}
+    {{ step.locator }}.fill(credentials.{{ step.locator }})
+{% else %}
+    {{ step.locator }}.click()
+{% endif %}
+{% elif step.action == "assert_logged_in" %}
+    ui.expect_logged_in(page, credentials.email)
+{% endif %}
+{% endfor %}

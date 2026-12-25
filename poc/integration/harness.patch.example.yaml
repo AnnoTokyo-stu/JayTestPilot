@@ -1,0 +1,16 @@
+- id: session-log-deepseek
+  config:
+    enabled: false
+- insert:
+    - id: jaytestpilot-mcp
+      name: "@deepseek-ai/dsh-mcp-client"
+      config:
+        serverName: JayTestPilot
+        transport: stdio
+        # 把 <REPO_DIR> 换成本机检出的绝对路径，例如 /mnt/g/TestAgent/JayTestPilot
+        # 把 <VENV_DIR> 换成实际的虚拟环境目录，例如 artifacts/runtime/wsl-workflow-venv
+        command: <REPO_DIR>/<VENV_DIR>/bin/python
+        args: [-m, integration.server]
+        cwd: <REPO_DIR>/poc
+        failOnStartupError: true
+        toolCallTimeoutMs: 55000

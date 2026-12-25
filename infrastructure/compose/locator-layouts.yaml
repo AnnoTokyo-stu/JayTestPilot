@@ -1,0 +1,7 @@
+# Isolated test projects only. Set JTP_LAYOUT_DIR to the dedicated test output directory.
+services:
+  ui-sut:
+    entrypoint: ["/nodejs/bin/node", "/locator.cjs"]
+    volumes:
+      - ../../tests/fixtures/phase6/locator.cjs:/locator.cjs:ro
+      - ${JTP_LAYOUT_DIR:?set isolated output directory}:/control:ro

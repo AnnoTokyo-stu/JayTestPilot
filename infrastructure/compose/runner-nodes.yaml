@@ -1,0 +1,24 @@
+# Optional enterprise API/Web worker pair. Start worker-a and worker-b explicitly.
+services:
+  worker-a:
+    extends:
+      file: compose.yaml
+      service: worker
+    profiles: [runner-cluster]
+    hostname: jtp-worker-a
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "-B", "--schedule=/tmp/jtp-beat-a", "-Q", "jtp-node-a", "--concurrency", "1", "--loglevel", "INFO"]
+    environment:
+      JayTestPilot_RUNNER_NODE_ID: a
+      JayTestPilot_RUNNER_TOKEN: ${JTP_NODE_A_TOKEN:-}
+      JayTestPilot_RUNNER_PROJECT_LIMIT: ${JTP_RUNNER_PROJECT_LIMIT:-2}
+  worker-b:
+    extends:
+      file: compose.yaml
+      service: worker
+    profiles: [runner-cluster]
+    hostname: jtp-worker-b
+    command: ["celery", "-A", "app.workers.celery_app:celery_app", "worker", "-B", "--schedule=/tmp/jtp-beat-b", "-Q", "jtp-node-b", "--concurrency", "1", "--loglevel", "INFO"]
+    environment:
+      JayTestPilot_RUNNER_NODE_ID: b
+      JayTestPilot_RUNNER_TOKEN: ${JTP_NODE_B_TOKEN:-}
+      JayTestPilot_RUNNER_PROJECT_LIMIT: ${JTP_RUNNER_PROJECT_LIMIT:-2}

@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "case_id": "generated_login",
+  "purpose": "A valid test account appears in the account menu after login.",
+  "precondition": "local_juice_shop",
+  "test_data": "credentials_fixture",
+  "steps": [
+    {"action": "open_login"},
+    {"action": "fill_credential", "locator": "email"},
+    {"action": "fill_credential", "locator": "password"},
+    {"action": "submit_login", "locator": "login_button"},
+    {"action": "assert_logged_in", "expected": "registered_account_email"}
+  ]
+}
