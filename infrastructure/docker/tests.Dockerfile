@@ -19,7 +19,7 @@ RUN uv sync --locked --python 3.12
 COPY backend/ ./
 COPY tests/ /app/tests/
 COPY frontend/src/app/modules.ts frontend/src/app/router.tsx /app/frontend/src/app/
-COPY scripts/native-run.py scripts/report-ci.py /app/scripts/
+COPY scripts/native-run.py scripts/report-ci.py scripts/mcp_viewer.py /app/scripts/
 COPY benchmarks/knowledge_queries.json /app/benchmarks/knowledge_queries.json
 COPY benchmarks/collaboration_benchmark.py benchmarks/collaboration_candidate.py benchmarks/collaboration_holdout.py benchmarks/collaboration_holdout.json benchmarks/phase2_harness.py /app/benchmarks/
 COPY pilots/runner.py pilots/mobile.py pilots/protocols.py /app/pilots/

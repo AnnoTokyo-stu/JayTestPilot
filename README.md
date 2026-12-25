@@ -19,7 +19,7 @@ flowchart LR
 Linux 或启用 Docker 集成的 WSL2 中执行以下命令。首次构建需要联网，默认入口仅限本机。
 
 ```bash
-git clone --branch v0.1.0-rc.1 --depth 1 https://github.com/AnnoTokyo-stu/JayTestPilot.git
+git clone --branch v0.1.0-rc.2 --depth 1 https://github.com/AnnoTokyo-stu/JayTestPilot.git
 cd JayTestPilot
 bash scripts/deploy-linux.sh up --demo
 curl -fsS http://127.0.0.1:8080/readyz
