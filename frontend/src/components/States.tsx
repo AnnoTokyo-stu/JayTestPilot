@@ -70,7 +70,7 @@ export function ErrorState({
 }
 
 /** 后端接口缺口或依赖未就绪时的受限提示，不用演示数据伪造连通性。 */
-export function GapNotice({ items, title = '当前可用范围' }: { items: string[]; title?: string }) {
+export function GapNotice({ items, title = '使用提示' }: { items: string[]; title?: string }) {
   if (items.length === 0) return null
   return (
     <div

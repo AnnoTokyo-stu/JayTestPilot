@@ -83,7 +83,7 @@ function PerformanceBody({ projectId, environmentId }: { projectId: string; envi
     ), onSuccess: refresh,
   })
   return <>
-    {record.data && !record.data.enabled && <Card title="性能预览未启用">
+    {record.data && !record.data.enabled && <Card title="性能测试未启用">
       <p>部署管理员可为隔离合成环境启用性能执行器。</p>
     </Card>}
     {record.data?.enabled && canRun && <Card title="新建性能场景">

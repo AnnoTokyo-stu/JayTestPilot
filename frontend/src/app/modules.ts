@@ -1,6 +1,6 @@
 /*
  * 模块注册表。V1.0 §3.4 要求导航、路由和开放状态使用同一份定义：
- * 导航不允许显示 ACTIVE 而页面空白，PLANNED 页面展示路线图而不是伪造功能。
+ * 未实现的模块保留内部登记，不提供导航入口。
  *
  * 每个 ACTIVE 模块都标注它实际调用的后端 REST 接口（以本机 OpenAPI 为准，HEAD 56e43f4）。
  * `restGaps` 记录后端尚无接口、因此界面上必须显示真实受限状态的部分。
@@ -37,9 +37,10 @@ export const MODULE_GROUPS: ModuleGroup[] = [
   { id: 'api', title: 'API 测试', icon: 'Network' },
   { id: 'web', title: 'Web 自动化', icon: 'MousePointerClick' },
   { id: 'manage', title: '测试管理', icon: 'ClipboardList' },
-  { id: 'exec', title: '测试执行', icon: 'Play' },
+  { id: 'exec', title: '执行与质量', icon: 'Play' },
   { id: 'ai', title: 'AI 能力中心', icon: 'Sparkles' },
-  { id: 'ext', title: '扩展测试能力', icon: 'Boxes' },
+  { id: 'performance', title: '性能测试', icon: 'Gauge' },
+  { id: 'ext', title: '移动端与协议', icon: 'Boxes' },
   { id: 'system', title: '集成与系统', icon: 'Settings' },
 ]
 
@@ -362,7 +363,7 @@ export const MODULES: ModuleDefinition[] = [
   /* ---------- 扩展测试能力 ---------- */
   {
     id: 'ext.app',
-    title: 'APP 自动化',
+    title: 'Android 自动化',
     route: '/ext/app',
     group: 'ext',
     status: 'PREVIEW',
@@ -372,18 +373,18 @@ export const MODULES: ModuleDefinition[] = [
   {
     id: 'ext.mini', title: '微信小程序', route: '/ext/mini', group: 'ext',
     status: 'PLANNED', targetStage: 5,
-    description: '本地已验证模拟购物车，真实项目与页面执行入口尚未开放。',
+    description: '小程序回放需要在微信开发者工具中独立运行。',
   },
   {
-    id: 'ext.jmeter', title: 'JMeter 计划', route: '/ext/jmeter', group: 'ext',
+    id: 'ext.jmeter', title: 'JMeter 计划', route: '/ext/jmeter', group: 'performance',
     status: 'PREVIEW', targetStage: 5, description: '检查 JMX 依赖，审批负载并查看采样结果。',
     rest: ['POST /compatibility-runs/import', 'GET /compatibility-runs'],
   },
   {
     id: 'ext.perf',
-    title: '性能测试',
+    title: 'HTTP 负载测试',
     route: '/ext/perf',
-    group: 'ext',
+    group: 'performance',
     status: 'PREVIEW',
     targetStage: 3,
     description: '审核后运行隔离环境中的轻量 HTTP 场景，查看阈值和指标。',
@@ -401,19 +402,19 @@ export const MODULES: ModuleDefinition[] = [
     id: 'ext.defects',
     title: '缺陷管理与相似缺陷',
     route: '/ext/defects',
-    group: 'ext',
+    group: 'exec',
     status: 'PREVIEW',
     targetStage: 3,
     description: '从失败运行创建候选、人工审核、查看相似缺陷和关联工单。',
   },
   {
     id: 'ext.multiagent',
-    title: '多 Agent 协作',
+    title: '多 Agent 协作评测',
     route: '/ext/multi-agent',
-    group: 'ext',
+    group: 'ai',
     status: 'PREVIEW',
     targetStage: 3,
-    description: '默认使用单 Agent。双角色仅供评测，尚未开放为默认流程。',
+    description: '对比单 Agent 与双角色评测的准确率、延迟和成本。',
   },
 
   /* ---------- 集成与系统 ---------- */
@@ -459,7 +460,7 @@ export const MODULES: ModuleDefinition[] = [
 export const MODULE_BY_ROUTE = new Map(MODULES.map((m) => [m.route, m]))
 
 export function visibleModule(module: ModuleDefinition, role: string | null | undefined): boolean {
-  return !module.hidden && (module.id !== 'ai.model-config' || role === 'admin')
+  return !module.hidden && ['ACTIVE', 'PREVIEW'].includes(module.status) && (module.id !== 'ai.model-config' || role === 'admin')
 }
 
 export function modulesOfGroup(groupId: string, role: string | null | undefined): ModuleDefinition[] {
@@ -468,12 +469,4 @@ export function modulesOfGroup(groupId: string, role: string | null | undefined)
 
 export function findModule(id: string): ModuleDefinition | undefined {
   return MODULES.find((m) => m.id === id)
-}
-
-export const STATUS_LABEL: Record<ModuleStatus, string> = {
-  ACTIVE: '已开放',
-  PREVIEW: '预览版',
-  PLANNED: '规划中',
-  DISABLED: '暂未启用',
-  DEPRECATED: '已废弃',
 }

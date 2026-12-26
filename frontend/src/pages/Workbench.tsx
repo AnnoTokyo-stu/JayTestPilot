@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { RefreshCw } from 'lucide-react'
 import type { Task } from '../api/types'
 import { tasks as taskApi } from '../api/services'
-import { findModule, STATUS_LABEL } from '../app/modules'
+import { findModule, visibleModule } from '../app/modules'
 import { useUi } from '../app/store'
 import { useEnvironmentsQuery, useProjectsQuery } from '../shell/ContextPickers'
 import { Bars, Card, Kpi } from '../components/Primitives'
@@ -144,11 +144,10 @@ export function WorkbenchPage() {
         </section>}
       </div>
       <nav className="test-links" aria-label="测试入口">
-        {['api.collections', 'web.scripts', 'ext.app', 'ext.mini', 'ext.perf', 'ext.jmeter', 'ai.evaluation']
-          .map(id => findModule(id)!).map(item => (
+        {['api.collections', 'web.scripts', 'ext.app', 'ext.protocols', 'ext.perf', 'ext.jmeter', 'ai.evaluation']
+          .map(id => findModule(id)!).filter(item => visibleModule(item, null)).map(item => (
             <Link key={item.id} to={item.route}>
               <strong>{item.title}</strong>
-              <span className="small muted">{STATUS_LABEL[item.status]}</span>
             </Link>
           ))}
       </nav>

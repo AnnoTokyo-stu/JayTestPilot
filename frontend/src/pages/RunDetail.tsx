@@ -495,7 +495,7 @@ function AttachmentPreview({ attachment, runId, projectId }: {
     {attachment.kind === 'PLAYWRIGHT_TRACE' && (
       trace.isError ? <ErrorState error={trace.error} onRetry={() => void trace.refetch()} /> :
       !trace.data ? <LoadingState label="正在读取受控 Trace…" /> :
-      !trace.data.events.length ? <EmptyState title="此 Trace 没有可预览操作" /> :
+      !trace.data.events.length ? <EmptyState title="此 Trace 暂无操作记录" /> :
       <>
         <p className="small muted">相对首个操作的时间（毫秒） · 显示 {trace.data.events.length}/{trace.data.total} 项</p>
         <div className="table-scroll"><table className="table" aria-label="Trace 操作时间线">

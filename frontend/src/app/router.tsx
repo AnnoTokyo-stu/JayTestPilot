@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { createBrowserRouter } from 'react-router-dom'
 import { AppShell } from '../shell/AppShell'
 import { MODULES } from './modules'
-import { NotFoundPage, RoadmapPage } from '../pages/Shared'
+import { NotFoundPage } from '../pages/Shared'
 import { WorkbenchPage } from '../pages/Workbench'
 
 const HelpPage = lazy(() => import('../pages/Help').then(m => ({ default: m.HelpPage })))
@@ -40,7 +40,7 @@ const JmeterPage = lazy(() => import('../pages/NativeAssets').then(m => ({ defau
 const PerformancePage = lazy(() => import('../pages/Performance').then(m => ({ default: m.PerformancePage })))
 const CollaborationPage = lazy(() => import('../pages/Collaboration').then(m => ({ default: m.CollaborationPage })))
 
-/** 已实现的页面组件按模块 id 注册；未注册的模块一律渲染路线图页。 */
+/** 已实现的页面组件按模块 id 注册；未注册的模块一律渲染缺省页。 */
 const PAGES: Record<string, React.ComponentType> = {
   'workbench.overview': WorkbenchPage,
   'workbench.help': HelpPage,
@@ -92,7 +92,7 @@ export const router = createBrowserRouter([
           index: m.route === '/' ? true : undefined,
           element: Page ? (
             <Suspense fallback={<p role="status">正在加载{m.title}…</p>}><Page /></Suspense>
-          ) : <RoadmapPage module={m} />,
+          ) : <NotFoundPage />,
           errorElement: <section role="alert">
             <h1>{m.title}加载失败</h1>
             <button type="button" className="btn" onClick={() => window.location.reload()}>重新加载</button>

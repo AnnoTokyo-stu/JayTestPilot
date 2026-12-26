@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CornerDownLeft, FolderKanban, Hash, Search } from 'lucide-react'
 import { useAccessSession } from '../api/access'
-import { MODULES, STATUS_LABEL, visibleModule } from '../app/modules'
+import { MODULES, visibleModule } from '../app/modules'
 import { useUi } from '../app/store'
 import { useProjectsQuery } from './ContextPickers'
 
@@ -120,7 +120,7 @@ export function SearchPalette({ onClose }: { onClose: () => void }) {
           id: `mod-${m.id}`,
           group: '页面',
           title: m.title,
-          meta: m.status === 'ACTIVE' ? m.route : `${STATUS_LABEL[m.status]} · ${m.route}`,
+          meta: m.route,
           run: () => navigate(m.route),
         })
       }

@@ -9,9 +9,11 @@
 | MCP Inspector CLI 1.0.9 | 15 | 2 | SUCCEEDED | PROJECT_SCOPE_MISMATCH | SUCCEEDED |
 | MCPorter 0.9.0 | 15 | 2 | SUCCEEDED | PROJECT_SCOPE_MISMATCH | SUCCEEDED |
 | Codex、VS Code | 仅提供配置方式 | 未测 | 未测 | 未测 | 未测 |
-| DSH | 保留原有集成 | 本轮未测 | 未测 | 未测 | 未测 |
+| DeepSeek Harness 0.2.2-rc.5 | SDK 配置已加载插件 | 外部探针查到 2 个项目 | SUCCEEDED | PROJECT_SCOPE_MISMATCH | 未测 |
 
 原服务包含写工具。本地[适配器](../scripts/mcp_viewer.py)按 Compose 标签定位唯一运行中的 API 容器，只接受 token 模式、项目范围非空的 viewer。适配器只在独立 stdio 进程内加载只读工具，API 服务仍执行权限校验。不要给远端提供 Docker 权限。
+
+Harness 行使用已安装插件导出的 stdio 启动命令和只读桥接器。该验证不覆盖模型自主选工具或付费对话。
 
 ## 身份准备
 

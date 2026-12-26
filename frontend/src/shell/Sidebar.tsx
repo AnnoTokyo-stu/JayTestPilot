@@ -1,7 +1,8 @@
 /* 侧栏导航。导航项与路由、开放状态同源于模块注册表（V1.0 §3.4）。 */
 
 import { useOverlayFocus } from '../components/useOverlayFocus'
-import { NavLink } from 'react-router-dom'
+import { useUi } from '../app/store'
+import { NavLink, useLocation } from 'react-router-dom'
 import {
   Boxes,
   ChevronDown,
@@ -9,6 +10,7 @@ import {
   ClipboardList,
   FileText,
   FolderKanban,
+  Gauge,
   LayoutDashboard,
   MousePointerClick,
   Network,
@@ -19,11 +21,12 @@ import {
 } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { useAccessSession } from '../api/access'
-import { MODULE_GROUPS, modulesOfGroup, STATUS_LABEL } from '../app/modules'
+import { MODULE_GROUPS, modulesOfGroup } from '../app/modules'
 
 const ICONS: Record<string, ComponentType<{ size?: number }>> = {
   LayoutDashboard,
   FolderKanban,
+  Gauge,
   FileText,
   Network,
   MousePointerClick,
@@ -47,6 +50,8 @@ export function Sidebar({
   onNavigate: () => void
   narrow: boolean
 }) {
+  const { toggleSidebar } = useUi()
+  const { pathname } = useLocation()
   const focus = useOverlayFocus<HTMLElement>(narrow, onNavigate)
   const role = useAccessSession().data?.role
   if (collapsed && !narrow) {
@@ -54,19 +59,28 @@ export function Sidebar({
       <nav className="nav" aria-label="主导航（已折叠）">
         <div className="nav__collapsed">
           {MODULE_GROUPS.map((g) => {
-            const first = modulesOfGroup(g.id, role)[0]
-            if (!first) return null
+            const items = modulesOfGroup(g.id, role)
+            if (!items.length) return null
             const Icon = ICONS[g.icon] ?? Boxes
             return (
-              <NavLink
+              <button
                 key={g.id}
-                to={first.route}
+                type="button"
+                data-active={items.some(item => item.route === pathname)}
                 title={g.title}
                 aria-label={g.title}
-                onClick={onNavigate}
+                onClick={() => {
+                  if (collapsedGroups.has(g.id)) onToggleGroup(g.id)
+                  toggleSidebar()
+                  requestAnimationFrame(() => {
+                    const header = document.getElementById('nav-group-' + g.id)
+                    header?.focus()
+                    header?.scrollIntoView({ block: 'center' })
+                  })
+                }}
               >
                 <Icon size={18} />
-              </NavLink>
+              </button>
             )
           })}
         </div>
@@ -90,21 +104,18 @@ export function Sidebar({
         if (mods.length === 0) return null
         const Icon = ICONS[group.icon] ?? Boxes
         const isCollapsed = collapsedGroups.has(group.id)
-        const activeCount = mods.filter((m) => m.status === 'ACTIVE' || m.status === 'PREVIEW').length
 
         return (
           <div className="nav__group" key={group.id}>
             <button
               type="button"
               className="nav__grouphead"
+              id={'nav-group-' + group.id}
               aria-expanded={!isCollapsed}
               onClick={() => onToggleGroup(group.id)}
             >
               <Icon size={14} />
               {group.title}
-              <span className="nav__groupcount">
-                {activeCount}/{mods.length}
-              </span>
               {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
             </button>
 
@@ -116,14 +127,9 @@ export function Sidebar({
                     className="nav__item"
                     end={m.route === '/'}
                     onClick={onNavigate}
-                    title={`${m.title} · ${STATUS_LABEL[m.status]}`}
+                    title={m.title}
                   >
                     <span className="nav__itemtext">{m.title}</span>
-                    {m.status !== 'ACTIVE' ? (
-                      <span className="nav__status" data-status={m.status}>
-                        {m.status === 'PREVIEW' ? '预览' : STATUS_LABEL[m.status]}
-                      </span>
-                    ) : null}
                   </NavLink>
                 ))
               : null}

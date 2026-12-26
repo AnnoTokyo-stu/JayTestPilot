@@ -250,9 +250,8 @@ function ClientNotes() {
           [
             'MCP',
             <span key="mcp" className="small">
-              MCP 工具首包面向 Agent 侧（DeepSeek Harness）暴露同一批能力。后端 OpenAPI
-              中没有 MCP 自身的管理路由，所以本页不展示 MCP 连接状态——那部分状态在 Harness
-              侧，不在本服务里。
+              在 DeepSeek Harness 中安装 dsh-jaytestpilot 插件后，可通过 MCP 查询项目和任务。
+              请在 Harness 客户端查看连接状态和当前授权的工具。
             </span>,
           ],
           [

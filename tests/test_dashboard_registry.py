@@ -34,3 +34,18 @@ def test_dashboard_registry_and_false_activation():
         wrong = re.sub(r"status: '\w+'", "status: 'ACTIVE'", entry, count=1)
         with pytest.raises(AssertionError, match=re.escape(key)):
             check_registry(prefix + f"id: '{key}'" + wrong, router)
+
+
+def test_menu_groups_and_unavailable_entries():
+    source = (APP / "modules.ts").read_text(encoding="utf-8")
+    groups, entries = source.split("export const MODULES:")
+    registered = re.findall(r"\bid: '([^']+)', title: '[^']+', icon:", groups)
+    mapping = dict(re.findall(r"\bid: '([^']+)'.*?\bgroup: '([^']+)'", entries, re.S))
+    assert len(set(registered)) == len(registered)
+    assert set(mapping.values()) == set(registered)
+    assert mapping["ext.multiagent"] == mapping["ai.evaluation"] == "ai"
+    assert mapping["ext.defects"] == mapping["exec.trends"] == "exec"
+    assert mapping["ext.perf"] == mapping["ext.jmeter"] == "performance"
+    assert mapping["api.collections"] == "api"
+    assert "['ACTIVE', 'PREVIEW'].includes(module.status)" in source
+    assert "STATUS_LABEL" not in source

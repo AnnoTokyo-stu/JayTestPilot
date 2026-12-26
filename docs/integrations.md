@@ -51,6 +51,8 @@ Runner 扩展沿用版本化工件、环境快照、步骤结果、任务状态�
 
 ## 安装 JayTestPilot 私有 Harness 包
 
+插件通过 Harness 内置 MCP 客户端接入，无需复制 Skill 文件。若只需查询，请先按[只读桥接指南](mcp-clients.md)配置 viewer，并将 JTP_MCP_ADAPTER 指向调用 scripts/mcp_viewer.py 的本机可执行脚本。未设置适配器时，默认容器入口按服务端身份授权，本机 local 模式有管理权限。
+
 从仓库根目录使用 Node.js 24、pnpm 和锁定的 DeepSeek Harness 0.2.2-rc.5 操作。选择独立的 DSH_HOME，避免影响已有配置。插件包复用 Harness 内置的 MCP 客户端和已部署 API 容器的 stdio 服务。
 
 ```bash

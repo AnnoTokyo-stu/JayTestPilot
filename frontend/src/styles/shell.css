@@ -282,13 +282,7 @@
   background: var(--bg-elevated);
 }
 
-.nav__groupcount {
-  margin-left: auto;
-  font-size: 10px;
-  font-weight: var(--fw-regular);
-  letter-spacing: 0;
-  text-transform: none;
-}
+.nav__grouphead > svg:last-child { margin-left: auto; }
 
 .nav__item {
   display: flex;
@@ -320,26 +314,6 @@
   white-space: nowrap;
 }
 
-/* 规划中 / 预览的状态点，确保导航不把未开放模块显示成已完成 */
-.nav__status {
-  margin-left: auto;
-  flex: none;
-  padding: 0 5px;
-  border-radius: var(--radius-chip);
-  background: var(--bg-inset);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  font-size: 9px;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.nav__status[data-status='PREVIEW'] {
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
-  background: var(--accent-soft);
-}
-
 /* 折叠态：只显示分组图标 */
 .shell[data-collapsed='true'] .nav {
   padding: var(--sp-3) var(--sp-1);
@@ -351,7 +325,10 @@
   gap: var(--sp-1);
 }
 
-.shell[data-collapsed='true'] .nav__collapsed a {
+.shell[data-collapsed='true'] .nav__collapsed button {
+  border: 0;
+  background: transparent;
+  cursor: pointer;
   display: grid;
   place-items: center;
   height: 42px;
@@ -359,12 +336,12 @@
   color: var(--text-secondary);
 }
 
-.shell[data-collapsed='true'] .nav__collapsed a:hover {
+.shell[data-collapsed='true'] .nav__collapsed button:hover {
   background: var(--bg-elevated);
   color: var(--text-primary);
 }
 
-.shell[data-collapsed='true'] .nav__collapsed a[data-active='true'] {
+.shell[data-collapsed='true'] .nav__collapsed button[data-active='true'] {
   background: var(--accent-soft);
   color: var(--accent-primary);
 }

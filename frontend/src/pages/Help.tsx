@@ -54,17 +54,17 @@ const guides: Guide[] = [
     image: 'failure', caption: '失败记录下可下载 JTL、报告和日志，按运行编号回查。',
   },
   {
-    id: 'protocols', title: '核对回环协议与清理结果', route: '/ext/protocols', action: '查看 TCP 试点',
+    id: 'protocols', title: '核对回环协议与清理结果', route: '/ext/protocols', action: '查看 TCP 测试',
     steps: [
-      '页面支持 TCP 计数试点。WebSocket 和 MQTT 仅在本地命令行回环验证，不能连接真实业务端点。',
-      '在试点记录中核对协议、场景与审批摘要。重连场景只允许重发一次只读请求，MQTT 需重新订阅。',
+      '页面支持 TCP 计数测试。WebSocket 和 MQTT 仅在本地命令行回环验证，不能连接真实业务端点。',
+      '在运行记录中核对协议、场景与审批摘要。重连场景只允许重发一次只读请求，MQTT 需重新订阅。',
       '核对清理状态 VERIFIED 与事件 DRAINED。若清理未确认，先检查会话与订阅，再提交新任务。',
     ],
   },
   {
     id: 'review', title: '确认 Agent 评测与开放范围', route: '/ext/multi-agent', action: '查看协作评测',
     steps: [
-      '单 Agent 是默认流程。多 Agent 协作处于预览阶段，离线固定响应仅用于验证评测流程。',
+      '单 Agent 是默认流程。多 Agent 协作仅用于评测，离线固定响应仅用于验证评测流程。',
       '对照准确率、证据一致性、P95 和 Token 计量。回退也计入成本，缺少真实账单时不能判断实际费用。',
     ],
   },

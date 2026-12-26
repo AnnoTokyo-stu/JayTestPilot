@@ -4,7 +4,6 @@ import { Check, Copy, ExternalLink } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { ModuleDefinition } from '../app/modules'
-import { STATUS_LABEL } from '../app/modules'
 
 export function PageHeader({
   module,
@@ -21,7 +20,6 @@ export function PageHeader({
         <div className="stack stack--tight" style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 'var(--sp-3)' }}>
             <h1 style={{ fontSize: 'var(--fs-title)' }}>{module.title}</h1>
-            <ModuleStatusBadge status={module.status} />
           </div>
           <p className="muted small" style={{ maxWidth: '86ch' }}>
             {module.description}
@@ -31,26 +29,6 @@ export function PageHeader({
       </div>
       {children}
     </header>
-  )
-}
-
-export function ModuleStatusBadge({
-  status,
-}: {
-  status: ModuleDefinition['status']
-}) {
-  const tone =
-    status === 'ACTIVE'
-      ? 'success'
-      : status === 'PREVIEW'
-        ? 'accent'
-        : status === 'PLANNED'
-          ? 'info'
-          : 'neutral'
-  return (
-    <span className={`badge badge--${tone}`}>
-      {STATUS_LABEL[status]}
-    </span>
   )
 }
 

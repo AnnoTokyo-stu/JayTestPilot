@@ -1,6 +1,6 @@
 # 第三方组件与许可
 
-桌面试点依赖见 [pyproject.toml](pilots/desktop/pyproject.toml) 和 uv.lock。Mosquitto 2.1.4（EPL-2.0 或 EDL-1.0）由 Docker 单独拉取。MCPorter 0.9.0（MIT）和 MCP Inspector CLI 1.0.9（上游 MIT / Apache-2.0 过渡许可）仅用于外部客户端验证，源码包不包含其安装副本。演示视频为本项目本地界面录制，无音轨。
+桌面试点依赖见 [pyproject.toml](pilots/desktop/pyproject.toml) 和 uv.lock。Mosquitto 2.1.4（EPL-2.0 或 EDL-1.0）由 Docker 单独拉取。MCPorter 0.9.0（MIT）和 MCP Inspector CLI 1.0.9（上游 MIT / Apache-2.0 过渡许可）仅用于外部客户端验证，源码包不包含其安装副本。
 
 当前发布包分发 JayTestPilot 源码及依赖声明。容器镜像、已安装的软件包、模型权重和运行工件由各自的来源提供。
 

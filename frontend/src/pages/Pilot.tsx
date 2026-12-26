@@ -23,8 +23,8 @@ function PilotPage({ kind }: { kind: Kind }) {
   const access = useAccessSession()
   return <>
     <PageHeader module={findModule(kind === 'ANDROID' ? 'ext.app' : 'ext.protocols')!} />
-    <Card title="试点条件">
-      <p>需要启用合成试点的企业部署、环境 http://sut-a:8001 和
+    <Card title="运行条件">
+      <p>需要启用合成测试的企业部署、环境 http://sut-a:8001 和
         {kind === 'ANDROID' ? '专用 Android 模拟器' : 'TCP 回环服务'}。由另一位审核人批准后，执行节点自动领取任务。</p>
       {access.data && access.data.mode !== 'enterprise' && <p className="muted">当前部署未启用企业模式。</p>}
       {access.error && <ErrorState error={access.error} />}
@@ -66,14 +66,14 @@ function Pilot({ kind, project, env, role }: { kind: Kind; project: string; env:
       <div className="row">
         {operate && <button className="btn btn--primary" disabled={!env || action.isPending}
           onClick={() => action.mutate('create')}>提交计数场景</button>}
-        <input className="input" aria-label="试点运行编号" placeholder="pilot_…" value={lookup}
+        <input className="input" aria-label="运行编号" placeholder="pilot_…" value={lookup}
           onChange={event => setLookup(event.target.value.trim())} />
         <button className="btn" disabled={!/^pilot_[a-f0-9]{24}$/.test(lookup)}
           onClick={() => lookup === id ? void record.refetch() : setId(lookup)}>查询运行</button>
       </div>
       {record.error && <ErrorState error={record.error} />}
       {action.error && <ErrorState error={action.error} />}
-      {row && (row.scenario.kind !== kind ? <p>该编号属于其他试点。</p> : <>
+      {row && (row.scenario.kind !== kind ? <p>该编号属于其他测试类型。</p> : <>
         <div className="row"><StatusBadge status={row.state} /><code>{row.id}</code></div>
         <p>预期计数 {row.scenario.expected_count} · 超时 {row.scenario.timeout_seconds} 秒</p>
         <code style={{ overflowWrap: 'anywhere' }}>{row.digest}</code>
